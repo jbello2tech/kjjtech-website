@@ -1691,6 +1691,17 @@ a.g-review__name:hover { text-decoration: underline; }
 a.sim-kits__card { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
 a.sim-kits__card:hover, a.sim-kits__card:focus-visible { border-color: var(--accent); box-shadow: 0 8px 24px rgba(29,78,216,.12); transform: translateY(-2px); }
 
+/* Kit product images (official manufacturer renders) */
+.sim-kits__card { display: flex; flex-direction: column; }
+.sim-kits__media { position: relative; aspect-ratio: 4 / 3; margin: -0.75rem -0.75rem 1.25rem; border-radius: calc(var(--radius) - 2px); background: radial-gradient(ellipse at 50% 60%, #ffffff 0%, #eef2f8 75%); overflow: hidden; }
+.sim-kits__media img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; transition: transform .4s ease; filter: drop-shadow(0 10px 14px rgba(15,23,42,.14)); }
+.sim-kits__media--photo img { inset: 6%; width: 88%; height: 88%; object-fit: contain; filter: none; mix-blend-mode: multiply; }
+a.sim-kits__card:hover .sim-kits__media img { transform: scale(1.04) translateY(-2px); }
+.sim-kits__media--video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(1.12); }
+.sim-kits__media--video video.kit-video--tall { transform: scale(0.92); }
+.sim-kits__media--video video.kit-video--wide { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) { a.sim-kits__card:hover .sim-kits__media img { transform: none; } }
+
 /* Mobile call / text bar */
 .mcta { display: none; }
 @media (max-width: 768px) {
@@ -1700,3 +1711,36 @@ a.sim-kits__card:hover, a.sim-kits__card:focus-visible { border-color: var(--acc
   .mcta a.mcta__main { background: var(--accent); border-color: var(--accent); color: #fff; }
   body.has-mcta { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
+
+/* Mudi 7 feature band (official GL.iNet video) */
+.mudi-band { position: relative; overflow: hidden; background: #070d18; color: #e5e9f0; padding: 6rem 0; }
+.mudi-band__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .35; pointer-events: none; }
+.mudi-band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7,13,24,.92) 0%, rgba(7,13,24,.55) 55%, rgba(7,13,24,.2) 100%); pointer-events: none; }
+.mudi-band__inner { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1.1fr; gap: 3.5rem; align-items: center; }
+.mudi-band .section-tag { color: #93b4ff; }
+.mudi-band h2 { color: #fff; margin: .5rem 0 1rem; }
+.mudi-band__text p { color: #c9d2e0; max-width: 34rem; }
+.mudi-band__text .btn { margin-top: 1.75rem; }
+.mudi-band__media video { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(147,180,255,.15); }
+@media (max-width: 860px) { .mudi-band { padding: 4rem 0; } .mudi-band__inner { grid-template-columns: 1fr; gap: 2rem; } .mudi-band::after { background: rgba(7,13,24,.7); } }
+@media (prefers-reduced-motion: reduce) { .mudi-band__bg { display: none; } }
+
+/* Kits split: travel (Mudi band) vs fixed location */
+.sim-kits--intro { padding-bottom: 3.5rem; }
+.sim-kits__jump { display: flex; justify-content: center; gap: .75rem; margin-top: 1.75rem; flex-wrap: wrap; }
+.sim-kits__jump a { font-family: 'Josefin Sans', sans-serif; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(29,78,216,.35); border-radius: 999px; padding: .55rem 1.1rem; text-decoration: none; transition: background .2s, color .2s; }
+.sim-kits__jump a:hover, .sim-kits__jump a:focus-visible { background: var(--accent); color: #fff; }
+#kits-travel, #kits-fixed { scroll-margin-top: calc(var(--bar-h) + var(--nav-h)); }
+.mudi-band__specs { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 0; padding: 0; }
+.mudi-band__specs li { font-size: .8rem; color: #dbe5ff; border: 1px solid rgba(147,180,255,.3); background: rgba(147,180,255,.08); border-radius: 999px; padding: .35rem .8rem; }
+.sim-kits--fixed { padding-top: 5rem; }
+.sim-kits--fixed .services__grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .sim-kits--fixed .services__grid { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; } }
+
+/* FAQ answers with steps (static IP APN) */
+div.faq__answer p { font-size: inherit; line-height: inherit; color: inherit; }
+div.faq__answer p + p, div.faq__answer ul + p { margin-top: .75rem; }
+.faq__steps { margin: .75rem 0 0 1.1rem; padding: 0; }
+.faq__steps { list-style: disc; }
+.faq__steps li { margin-bottom: .5rem; font-size: inherit; line-height: inherit; color: inherit; }
+.faq__answer code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; background: #eef2f8; color: #1e3a8a; padding: .1em .4em; border-radius: 4px; white-space: nowrap; }

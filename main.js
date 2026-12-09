@@ -246,3 +246,15 @@ if (promoBar) {
     }
   });
 })();
+
+// Product videos: play only while on screen, never for reduced-motion users
+(() => {
+  const vids = document.querySelectorAll('video.kit-video');
+  if (!vids.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting) { v.play().catch(() => {}); } else { v.pause(); }
+  }), { threshold: 0.25 });
+  vids.forEach(v => io.observe(v));
+})();

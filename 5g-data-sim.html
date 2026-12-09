@@ -143,6 +143,30 @@
     },
     {
       "@type": "Question",
+      "name": "What APN do I use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Most routers connect with no APN at all, so leave the APN field blank or on automatic. If you have the static IP add-on, set the APN to iot.cc.static (lowercase, no spaces) and leave the username, password and authentication type blank. Your static IP only shows up on that APN; on the default APN you get a regular dynamic public IP."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I set the static IP APN on my router?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On a kit, we set this up before it ships. On your own router, switch the cellular APN to iot.cc.static. UniFi 5G Max or Dream Router 5G Max: in the UniFi Network app, open Devices, select the device, open Settings, and under Cellular pick your SIM slot, check Use custom APN, enter iot.cc.static and apply. Pepwave or Peplink: on the Dashboard, click the cellular WAN, set Operator Settings to Custom for your SIM slot, enter iot.cc.static as the APN with no username or password, then Save and Apply. GL.iNet Mudi 7: in the admin panel, open Internet, edit the Cellular connection, switch the APN to manual, enter iot.cc.static and apply. Any other router: switch the cellular APN from automatic to manual, enter iot.cc.static, leave the username and password blank, and reconnect. Afterwards the router's WAN IP should match the static IP we sent you."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "My static IP isn't showing up. What should I check?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Check the spelling: iot.cc.static, all lowercase, with no spaces and no username or password. On dual-SIM routers, set the APN on the slot that holds our SIM. Some routers ignore a custom APN until you switch the APN mode from automatic to manual. The new APN only takes effect after the cellular connection restarts. If the device shows 192.0.0.2, it's on an IPv6-only connection that translates IPv4 (464XLAT), not on the static IP APN. Still stuck? Contact us and we'll walk you through it."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Which routers does it work with?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -355,36 +379,71 @@
   </section>
 
   <!-- COMPLETE KITS -->
-  <section class="services sim-kits" id="kits">
+  <section class="services sim-kits sim-kits--intro" id="kits">
     <div class="container">
       <div class="section-header">
         <p class="section-tag">Complete kits</p>
         <h2>Router + SIM, set up and ready</h2>
-        <p class="sim-kits__lead">Don't have a router? We'll supply one with your SIM, configured and tested, for one complete price.</p>
+        <p class="sim-kits__lead">Don't have a router? We'll supply one with your SIM, configured and tested, for one complete price. Pick the kit that matches where you'll use it.</p>
+      </div>
+      <nav class="sim-kits__jump" aria-label="Kit types">
+        <a href="#kits-travel">On the go</a>
+        <a href="#kits-fixed">At a fixed location</a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- TRAVEL KIT: MUDI 7 -->
+  <section class="mudi-band" id="kits-travel" aria-labelledby="mudi-band-title">
+    <video class="kit-video mudi-band__bg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="/images/kits/mudi-7-teaser.mp4" type="video/mp4" /></video>
+    <div class="container mudi-band__inner">
+      <div class="mudi-band__text">
+        <p class="section-tag">Travel kit &middot; GL.iNet Mudi 7</p>
+        <h2 id="mudi-band-title">Pop in the SIM.<br/>You're online.</h2>
+        <p>For RVs, hotels and work trips. We set up the Mudi 7 with your SIM and your home VPN before it ships. Turn it on anywhere in the lower 48, and every device you bring shows up online with your home IP.</p>
+        <ul class="mudi-band__specs">
+          <li>Battery powered</li>
+          <li>Pocket-sized</li>
+          <li>Wi-Fi 7</li>
+          <li>Home VPN built in</li>
+        </ul>
+        <a href="#sim-info" class="btn btn--primary" data-kit="GL.iNet Mudi 7">Ask about a Mudi 7 kit</a>
+      </div>
+      <div class="mudi-band__media">
+        <video class="kit-video" muted loop playsinline preload="metadata" aria-label="A nano-SIM sliding into the GL.iNet Mudi 7" width="568" height="320"><source src="/images/kits/mudi-7-sim.mp4" type="video/mp4" /></video>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIXED LOCATION KITS -->
+  <section class="services sim-kits sim-kits--fixed" id="kits-fixed">
+    <div class="container">
+      <div class="section-header">
+        <p class="section-tag">Fixed location kits</p>
+        <h2>For homes, offices, cabins and job sites</h2>
+        <p class="sim-kits__lead">Installed in one place, as your main internet where there's no cable or fiber, or as automatic backup when your main line goes down.</p>
       </div>
       <div class="services__grid">
-        <a href="#sim-info" class="card sim-kits__card" data-kit="GL.iNet Mudi 7">
-          <h3>GL.iNet Mudi 7</h3>
-          <p>Battery-powered 5G travel router with Wi-Fi 7. Pocket-sized, with the home VPN set up for you.</p>
-          <span class="sim-kits__price">Contact for pricing &rarr;</span>
-        </a>
         <a href="#sim-info" class="card sim-kits__card" data-kit="UniFi 5G Max Indoor or Outdoor">
+          <div class="sim-kits__media sim-kits__media--video"><video class="kit-video" muted loop playsinline preload="metadata" aria-label="UniFi 5G Max rotating, with the SIM tray opening" width="1200" height="1200"><source src="/images/kits/unifi-5g-max.mp4" type="video/mp4" /></video></div>
           <h3>UniFi 5G Max Indoor or Outdoor</h3>
           <p>For UniFi networks: main internet at a 5G-only site or automatic backup internet. The Outdoor model mounts on a roof or pole for a stronger signal.</p>
           <span class="sim-kits__price">Contact for pricing &rarr;</span>
         </a>
         <a href="#sim-info" class="card sim-kits__card" data-kit="UniFi Dream Router 5G Max">
+          <div class="sim-kits__media sim-kits__media--video"><video class="kit-video kit-video--tall" muted loop playsinline preload="metadata" aria-label="UniFi Dream Router 5G Max rotating to show its ports" width="1200" height="1200"><source src="/images/kits/unifi-dream-router-5g-max.mp4" type="video/mp4" /></video></div>
           <h3>UniFi Dream Router 5G Max</h3>
           <p>An all-in-one UniFi gateway with 5G built in, Wi-Fi 7 and a 2.5 GbE switch. One box runs a 5G-only office, shop or home.</p>
           <span class="sim-kits__price">Contact for pricing &rarr;</span>
         </a>
         <a href="#sim-info" class="card sim-kits__card" data-kit="Pepwave 5G Adapter">
+          <div class="sim-kits__media sim-kits__media--video"><video class="kit-video kit-video--wide" muted loop playsinline preload="metadata" aria-label="Pepwave 5G Adapter turning 360 degrees" width="800" height="376"><source src="/images/kits/pepwave-5g-adapter.mp4" type="video/mp4" /></video></div>
           <h3>Pepwave 5G Adapter</h3>
           <p>Adds 5G to a router you already have, as the main connection or as backup internet.</p>
           <span class="sim-kits__price">Contact for pricing &rarr;</span>
         </a>
       </div>
-      <p class="sim-kits__cta"><a href="#sim-info" class="btn btn--primary" data-kit>Ask about a complete kit</a></p>
+      <p class="sim-kits__cta"><a href="#sim-info" class="btn btn--primary" data-kit>Ask about a fixed location kit</a></p>
     </div>
   </section>
 
@@ -485,6 +544,36 @@
         <details class="faq__item">
           <summary class="faq__question">Do I need a static IP?</summary>
           <p class="faq__answer">Not for travel with a Mudi 7, since your router connects out to your home VPN. Consider one if the 5G connection is hosting something, like a VPN server or camera access, or if you need to be on an allowlist.</p>
+        </details>
+        <details class="faq__item" id="static-ip-apn">
+          <summary class="faq__question">What APN do I use?</summary>
+          <p class="faq__answer">Most routers connect with no APN at all, so leave the APN field blank or on automatic. If you have the static IP add-on, set the APN to <code>iot.cc.static</code> (lowercase, no spaces) and leave the username, password and authentication type blank. Your static IP only shows up on that APN; on the default APN you get a regular dynamic public IP.</p>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__question">How do I set the static IP APN on my router?</summary>
+          <div class="faq__answer">
+            <p>On a kit, we set this up before it ships. If you're using your own router, switch its cellular APN to <code>iot.cc.static</code>:</p>
+            <ul class="faq__steps">
+              <li><strong>UniFi 5G Max or Dream Router 5G Max:</strong> in the UniFi Network app, open Devices, select the device and open its Settings tab. Under Cellular, pick the slot your SIM is in, check Use custom APN, enter <code>iot.cc.static</code> and apply.</li>
+              <li><strong>Pepwave or Peplink:</strong> on the Dashboard, click the cellular WAN connection. Under Cellular Settings, set Operator Settings to Custom for the SIM slot your SIM is in (SIM A or SIM B), enter <code>iot.cc.static</code> as the APN, leave the username and password blank, then click Save and Apply.</li>
+              <li><strong>GL.iNet Mudi 7:</strong> in the GL.iNet admin panel, open Internet, edit the Cellular connection, switch the APN from automatic to manual, enter <code>iot.cc.static</code> and apply.</li>
+              <li><strong>Any other router:</strong> find the cellular WAN settings, switch the APN from automatic to manual, enter <code>iot.cc.static</code>, leave the username and password blank, then save and reconnect.</li>
+            </ul>
+            <p>Once the connection comes back up, the router's WAN IP should match the static IP we sent you. You can also check it at whatismyip.com from a device behind the router.</p>
+          </div>
+        </details>
+        <details class="faq__item">
+          <summary class="faq__question">My static IP isn't showing up. What should I check?</summary>
+          <div class="faq__answer">
+            <ul class="faq__steps">
+              <li><strong>Spelling:</strong> it's <code>iot.cc.static</code>, all lowercase, with no spaces and no username or password.</li>
+              <li><strong>SIM slot:</strong> dual-SIM routers keep separate APN settings for each slot. Set it on the slot that holds our SIM.</li>
+              <li><strong>Automatic APN:</strong> some routers ignore a custom APN until you switch the APN mode from automatic to manual.</li>
+              <li><strong>Reconnect:</strong> the new APN only takes effect after the cellular connection restarts.</li>
+              <li><strong>Seeing 192.0.0.2?</strong> That means the device is on an IPv6-only connection that translates IPv4 for it (464XLAT), not on the static IP APN. Some 5G backup devices do this by default.</li>
+            </ul>
+            <p>Still stuck? <a href="#sim-info" style="text-decoration:underline;">Send us a message</a> or call (914) 527-9957 and we'll walk you through it on your router.</p>
+          </div>
         </details>
         <details class="faq__item">
           <summary class="faq__question">Which routers does it work with?</summary>
