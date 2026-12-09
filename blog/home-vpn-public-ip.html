@@ -130,11 +130,11 @@
       <ul>
         <li><strong>A router that can be a VPN server.</strong> Any UniFi gateway or Cloud Gateway (UDM, UDM Pro, UDM SE, UCG Ultra / Max / Fiber, UXG) works. No UniFi? A GL.iNet router or a Tailscale exit node can do the same job (covered below).</li>
         <li><strong>A reachable public IP, or Teleport/Tailscale.</strong> A normal WireGuard server needs a public IP on your router's WAN. Some ISPs (especially fixed wireless, Starlink and 5G home internet) use <strong>CGNAT</strong>, which blocks incoming connections.</li>
-        <li><strong>Decent upload speed.</strong> On the road, your home's <em>upload</em> becomes your <em>download</em>. 20&ndash;50 Mbps upload is fine for browsing, video calls and HD streaming; fiber is ideal.</li>
+        <li><strong>Decent upload speed.</strong> On the road, your home's <em>upload</em> becomes your <em>download</em>. 20-50 Mbps upload is fine for browsing, video calls and HD streaming; fiber is ideal.</li>
       </ul>
 
       <h3>Quick CGNAT check</h3>
-      <p>In UniFi, open the dashboard and note your <strong>WAN IP</strong>. Then visit <a href="https://whatismyipaddress.com" target="_blank" rel="noopener">whatismyipaddress.com</a> from home. If the two match, you have a real public IP. If UniFi shows something starting with <code>100.64</code>&ndash;<code>100.127</code>, <code>10.</code>, or <code>192.168.</code>, you're behind CGNAT or a second router. Ask your ISP for a public IP, put the ISP modem in bridge mode, or use Teleport or Tailscale, which work around it.</p>
+      <p>In UniFi, open the dashboard and note your <strong>WAN IP</strong>. Then visit <a href="https://whatismyipaddress.com" target="_blank" rel="noopener">whatismyipaddress.com</a> from home. If the two match, you have a real public IP. If UniFi shows something starting with <code>100.64</code>-<code>100.127</code>, <code>10.</code>, or <code>192.168.</code>, you're behind CGNAT or a second router. Ask your ISP for a public IP, put the ISP modem in bridge mode, or use Teleport or Tailscale, which work around it.</p>
 
       <h2>Option 1: The WireGuard Server on Your UniFi Gateway</h2>
 
