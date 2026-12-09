@@ -318,3 +318,12 @@
 .blog-card__title { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; font-size: 1.05rem; line-height: 1.4; color: var(--black); }
 
 .post__info { scroll-margin-top: 6rem; }
+
+/* Product videos in posts (official manufacturer clips) */
+.post-media { margin: 2rem auto 2.25rem; text-align: center; }
+.post-media video { display: block; width: 100%; height: auto; margin: 0 auto; }
+.post-media--product { max-width: 440px; background: radial-gradient(ellipse at 50% 55%, #ffffff 0%, #eef2f8 80%); border-radius: 16px; padding: .5rem; }
+.post-media--product video { mix-blend-mode: multiply; }
+.post-media--film video { border-radius: 14px; box-shadow: 0 14px 40px rgba(15,23,42,.18); }
+.post-media--film:has(video[width="720"]) { max-width: 440px; }
+.post-media figcaption { margin-top: .75rem; font-size: .8rem; color: var(--gray-500, #6b7280); }

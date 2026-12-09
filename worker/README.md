@@ -143,3 +143,17 @@ submit → pending ──approve──► approved ──remove──► removed
 ```
 
 `denied` and `removed` are terminal. To un-remove a review, you'd have to edit D1 and re-add the block by hand.
+
+## Zoho CRM leads
+
+`POST /lead` also creates a Lead in Zoho CRM (US data center) for every non-spam
+website form, then links it in the Discord ping. If Zoho fails, the Discord ping
+still goes out with a warning field.
+
+One-time setup:
+1. api-console.zoho.com > Add Client > Self Client.
+2. Generate Code tab: scope `ZohoCRM.modules.leads.CREATE`, duration 10 minutes.
+3. In `worker/`, run `./scripts/zoho-setup.sh` in your own terminal and paste the
+   Client ID, Client Secret and grant code. It stores ZOHO_CLIENT_ID,
+   ZOHO_CLIENT_SECRET and ZOHO_REFRESH_TOKEN as worker secrets.
+4. `npx wrangler deploy`.

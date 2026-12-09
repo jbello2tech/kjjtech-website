@@ -13,6 +13,7 @@
 //   GET  /google-reviews                 — live Google rating + reviews for the homepage (daily-capped)
 //   cron hourly                          — lead emails at 8 AM America/New_York; Google new-review check every run
 
+import { createZohoLead, zohoEnabled } from './zoho-crm.js';
 import { handleGoogleReviews, checkNewGoogleReviews } from './google-reviews.js';
 import { runLeadEmails, postRunSummary, scheduledLeadEmails, unsubscribeToken, welcomeEmail, followupEmail } from './lead-emails.js';
 
@@ -321,6 +322,16 @@ async function handleLeadBackup(req, env) {
   } catch (e) { console.error('Lead store failed', e); }
 
   if (status === 'new') {
+    // Zoho CRM lead first, so the Discord ping can link to it
+    if (zohoEnabled(env)) {
+      try {
+        const id = await createZohoLead(env, body, type, page);
+        if (id) fields.push({ name: 'Zoho CRM', value: `[Open lead](https://crm.zoho.com/crm/${env.ZOHO_CRM_ORG || 'org922574101'}/tab/Leads/${id})`, inline: true });
+      } catch (e) {
+        console.error('Zoho CRM lead failed', e);
+        fields.push({ name: '⚠️ Zoho CRM', value: String(e.message || e).slice(0, 200), inline: false });
+      }
+    }
     const hook = env.LEADS_WEBHOOK_URL || env.DISCORD_WEBHOOK_URL;
     const res = await fetch(hook, {
       method: 'POST',
