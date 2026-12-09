@@ -6,7 +6,7 @@
 const ACCOUNTS = 'https://accounts.zoho.com';
 const LEADS_API = 'https://www.zohoapis.com/crm/v8/Leads';
 
-const FORM_LABELS = {
+export const FORM_LABELS = {
   free_assessment: 'Free assessment request',
   client_intake: 'New client intake',
   quick_question: 'Quick question',
@@ -17,7 +17,7 @@ export function zohoEnabled(env) {
   return Boolean(env.ZOHO_CLIENT_ID && env.ZOHO_CLIENT_SECRET && env.ZOHO_REFRESH_TOKEN);
 }
 
-async function accessToken(env) {
+export async function accessToken(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)').run();
   const row = await env.DB.prepare("SELECT value FROM kv WHERE key = 'zoho_access_token'").first();
   if (row) {

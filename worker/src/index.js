@@ -13,7 +13,8 @@
 //   GET  /google-reviews                 — live Google rating + reviews for the homepage (daily-capped)
 //   cron hourly                          — lead emails at 8 AM America/New_York; Google new-review check every run
 
-import { createZohoLead, zohoEnabled } from './zoho-crm.js';
+import { createZohoLead, zohoEnabled, buildLead } from './zoho-crm.js';
+import { createDeskTicket } from './zoho-desk.js';
 import { handleGoogleReviews, checkNewGoogleReviews } from './google-reviews.js';
 import { runLeadEmails, postRunSummary, scheduledLeadEmails, unsubscribeToken, welcomeEmail, followupEmail } from './lead-emails.js';
 
@@ -324,12 +325,26 @@ async function handleLeadBackup(req, env) {
   if (status === 'new') {
     // Zoho CRM lead first, so the Discord ping can link to it
     if (zohoEnabled(env)) {
+      let crmUrl = '';
       try {
         const id = await createZohoLead(env, body, type, page);
-        if (id) fields.push({ name: 'Zoho CRM', value: `[Open lead](https://crm.zoho.com/crm/${env.ZOHO_CRM_ORG || 'org922574101'}/tab/Leads/${id})`, inline: true });
+        if (id) {
+          crmUrl = `https://crm.zoho.com/crm/${env.ZOHO_CRM_ORG || 'org922574101'}/tab/Leads/${id}`;
+          fields.push({ name: 'Zoho CRM', value: `[Open lead](${crmUrl})`, inline: true });
+        }
       } catch (e) {
         console.error('Zoho CRM lead failed', e);
         fields.push({ name: '⚠️ Zoho CRM', value: String(e.message || e).slice(0, 200), inline: false });
+      }
+      // Zoho Desk ticket (set ZOHO_DESK_TICKETS = "off" to disable)
+      if (env.ZOHO_DESK_TICKETS !== 'off') {
+        try {
+          const t = await createDeskTicket(env, buildLead(body, type, page), type, crmUrl);
+          fields.push({ name: 'Zoho Desk', value: t.url ? `[Ticket #${t.number}](${t.url})` : `Ticket #${t.number}`, inline: true });
+        } catch (e) {
+          console.error('Zoho Desk ticket failed', e);
+          fields.push({ name: '⚠️ Zoho Desk', value: String(e.message || e).slice(0, 200), inline: false });
+        }
       }
     }
     const hook = env.LEADS_WEBHOOK_URL || env.DISCORD_WEBHOOK_URL;

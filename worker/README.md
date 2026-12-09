@@ -152,7 +152,7 @@ still goes out with a warning field.
 
 One-time setup:
 1. api-console.zoho.com > Add Client > Self Client.
-2. Generate Code tab: scope `ZohoCRM.modules.leads.CREATE`, duration 10 minutes.
+2. Generate Code tab: scope `ZohoCRM.modules.leads.CREATE,Desk.tickets.CREATE,Desk.contacts.CREATE,Desk.contacts.READ,Desk.basic.READ`, duration 10 minutes. (Leads go to CRM and also open a Desk ticket in the default department; set var ZOHO_DESK_TICKETS="off" to stop tickets.)
 3. In `worker/`, run `./scripts/zoho-setup.sh` in your own terminal and paste the
    Client ID, Client Secret and grant code. It stores ZOHO_CLIENT_ID,
    ZOHO_CLIENT_SECRET and ZOHO_REFRESH_TOKEN as worker secrets.
