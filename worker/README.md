@@ -38,7 +38,7 @@ Weekly digest runs via a scheduled CCR routine that hits `/admin/digest?key=<ADM
 | `GET` | `/review/:id/remove?t=<hmac>` | Strip a previously-approved block from `index.html`. |
 | `GET` | `/admin/digest?key=<ADMIN_KEY>` | Post a weekly digest to Discord and return JSON. |
 | `GET` | `/list?key=<ADMIN_KEY>` | Debug listing of the 50 most recent rows. |
-| `POST` | `/lead` | Backup copy of every Formspree form submission (sent by `main.js` with `sendBeacon`). Stored in `leads` and posted to Discord. |
+| `POST` | `/lead` | All website contact forms post here directly (no Formspree). Stored in `leads` (spam flagged, not notified), then Zoho CRM lead + Desk ticket, a backup email to `LEAD_EMAIL_TO` via Microsoft Graph, and a Discord ping. JS callers (`Accept: application/json`) get `{ok}`; plain form POSTs get a 303 to the form's `_next`. |
 | `GET` | `/health` | Returns `kjjtech-reviews: ok`. |
 
 ## One-time deploy (first-time setup)

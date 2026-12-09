@@ -145,7 +145,7 @@ export function followupEmail(env, lead, unsubUrl) {
 
 // ---- Microsoft Graph -----------------------------------------------------
 
-async function graphToken(env) {
+export async function graphToken(env) {
   const res = await fetch(`https://login.microsoftonline.com/${env.MS_TENANT_ID}/oauth2/v2.0/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -161,7 +161,7 @@ async function graphToken(env) {
   return data.access_token;
 }
 
-async function graphSend(env, token, to, { subject, html }) {
+export async function graphSend(env, token, to, { subject, html, replyTo }) {
   const res = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(env.MAIL_FROM)}/sendMail`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -170,6 +170,7 @@ async function graphSend(env, token, to, { subject, html }) {
         subject,
         body: { contentType: 'HTML', content: html },
         toRecipients: [{ emailAddress: { address: to } }],
+        ...(replyTo ? { replyTo: [{ emailAddress: { address: replyTo } }] } : {}),
       },
       saveToSentItems: true,
     }),

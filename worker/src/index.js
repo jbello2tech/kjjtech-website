@@ -6,7 +6,7 @@
 //   GET  /review/:id/remove?t=<hmac>     — remove an already-published review from GitHub
 //   GET  /list?key=<ADMIN_KEY>           — list recent reviews (for debugging)
 //   POST /checklist                      — checklist PDF download form; stores lead + pings Discord
-//   POST /lead                           — backup copy of website form submissions (Formspree forms); stores + pings Discord
+//   POST /lead                           — website contact forms (direct, no Formspree); stores, then Zoho CRM+Desk, email backup, Discord
 //   GET|POST /unsubscribe?id=&t=<hmac>   — opt a checklist lead out of follow-up emails
 //   GET  /admin/lead-emails?key=<ADMIN_KEY>  — dry run: who would be emailed right now
 //   POST /admin/lead-emails?key=<ADMIN_KEY>  — send due lead emails now (normally the 8 AM ET cron)
@@ -16,7 +16,7 @@
 import { createZohoLead, zohoEnabled, buildLead } from './zoho-crm.js';
 import { createDeskTicket } from './zoho-desk.js';
 import { handleGoogleReviews, checkNewGoogleReviews } from './google-reviews.js';
-import { runLeadEmails, postRunSummary, scheduledLeadEmails, unsubscribeToken, welcomeEmail, followupEmail } from './lead-emails.js';
+import { runLeadEmails, postRunSummary, scheduledLeadEmails, unsubscribeToken, welcomeEmail, followupEmail, graphToken, graphSend } from './lead-emails.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -253,10 +253,7 @@ async function sendApprovedDiscord(env, review, removeUrl) {
   });
 }
 
-// ---- Website form backup (Formspree forms) -----------------------------
-// The browser sends a copy of each Formspree form submission here via
-// navigator.sendBeacon, so a lead still reaches Discord even if the
-// Formspree notification email is filtered or quarantined.
+// ---- Website contact forms (POST /lead) --------------------------------
 
 const LEAD_TITLES = {
   free_assessment: '🆕 Free assessment request',
@@ -273,9 +270,129 @@ function leadMention(env, type) {
   return { content: `<@${id}> ${LEAD_TITLES[type]}`, allowed_mentions: { users: [id] } };
 }
 
-async function handleLeadBackup(req, env) {
+// Website forms post here directly (Formspree retired 2026-12). The visitor
+// gets an answer as soon as the lead is stored in D1; Zoho CRM + Desk, the
+// backup email and the Discord ping run afterwards in ctx.waitUntil.
+//   fetch() from main.js (Accept: application/json) -> JSON {ok} / {ok:false,error}
+//   plain HTML POST (no JS)                         -> 303 to the form's _next
+const LEAD_ORIGIN_RE = /^https:\/\/(www\.)?kjjtech\.com$/;
+const LEAD_CORS = { 'Access-Control-Allow-Origin': 'https://kjjtech.com', 'Vary': 'Origin' };
+
+function leadNext(body) {
+  const n = String(body._next || '');
+  return /^https:\/\/kjjtech\.com\/[^\s]*$/.test(n) ? n : 'https://kjjtech.com/thanks.html';
+}
+
+function leadReply(req, body, ok, error) {
+  const wantsJson = (req.headers.get('Accept') || '').includes('application/json');
+  if (wantsJson) {
+    return Response.json(ok ? { ok: true } : { ok: false, error }, { status: ok ? 200 : 400, headers: LEAD_CORS });
+  }
+  if (ok) return Response.redirect(leadNext(body), 303);
+  return new Response(`${error} Please go back and try again, or call/text (914) 527-9957.`,
+    { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+// Spam heuristics for the contact forms (same signals as scoreSpam).
+function scoreLeadSpam(body) {
+  let score = 0;
+  const reasons = [];
+  const name = String(body.name || `${body.first_name || ''} ${body.last_name || ''}`);
+  const biz = String(body.business_name || body.company || '');
+  if (URL_RE.test(name)) { score += 3; reasons.push('url-in-name'); }
+  if (URL_RE.test(biz)) { score += 3; reasons.push('url-in-business'); }
+  const dom = emailDomain(body.email);
+  if (dom && DISPOSABLE_EMAIL_DOMAINS.has(dom)) { score += 3; reasons.push(`disposable-email:${dom}`); }
+  const text = Object.entries(body).filter(([k]) => !k.startsWith('_')).map(([, v]) => String(v)).join('\n').toLowerCase();
+  for (const marker of SPAM_MARKERS) {
+    if (text.includes(marker)) { score += 2; reasons.push(`marker:${marker}`); }
+  }
+  return { spam: score >= SPAM_THRESHOLD, score, reasons };
+}
+
+function leadEmailHtml(title, fields) {
+  const rows = fields.map(f =>
+    `<tr><td style="padding:6px 12px 6px 0;color:#555;vertical-align:top;white-space:nowrap"><b>${escapeHtml(f.name)}</b></td>` +
+    `<td style="padding:6px 0;white-space:pre-wrap">${escapeHtml(f.value)}</td></tr>`).join('');
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111">` +
+    `<h2 style="margin:0 0 12px;font-size:18px">${escapeHtml(title)}</h2>` +
+    `<table style="border-collapse:collapse">${rows}</table>` +
+    `<p style="margin:16px 0 0;color:#777;font-size:12px">Backup copy from the kjjtech.com lead worker. ` +
+    `It is also in Zoho CRM, Zoho Desk and Discord. Reply to answer the sender.</p></div>`;
+}
+
+async function emailLeadBackup(env, subject, title, fields, replyTo) {
+  if (!env.LEAD_EMAIL_TO || !env.MS_CLIENT_ID) return;
+  const token = await graphToken(env);
+  await graphSend(env, token, env.LEAD_EMAIL_TO, {
+    subject, html: leadEmailHtml(title, fields),
+    replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo) ? replyTo : undefined,
+  });
+}
+
+async function notifyLead(env, body, type, page, fields) {
+  const title = (LEAD_TITLES[type] || '🆕 Website form submission').replace(/^\S+\s/, '');
+  const subject = String(body._subject || `${title} from KJJ Tech website`).slice(0, 150);
+  const plain = fields.slice();
+
+  // Email backup does not depend on Zoho, so it runs alongside it.
+  const emailP = emailLeadBackup(env, subject, title, plain, String(body.email || '').trim())
+    .then(() => ({ ok: true }), e => { console.error('Lead backup email failed', e); return { ok: false, e }; });
+
+  const zohoP = (async () => {
+    if (!zohoEnabled(env)) return;
+    let crmUrl = '';
+    try {
+      const id = await createZohoLead(env, body, type, page);
+      if (id) {
+        crmUrl = `https://crm.zoho.com/crm/${env.ZOHO_CRM_ORG || 'org922574101'}/tab/Leads/${id}`;
+        fields.push({ name: 'Zoho CRM', value: `[Open lead](${crmUrl})`, inline: true });
+      }
+    } catch (e) {
+      console.error('Zoho CRM lead failed', e);
+      fields.push({ name: '⚠️ Zoho CRM', value: String(e.message || e).slice(0, 200), inline: false });
+    }
+    // Zoho Desk ticket (set ZOHO_DESK_TICKETS = "off" to disable)
+    if (env.ZOHO_DESK_TICKETS !== 'off') {
+      try {
+        const t = await createDeskTicket(env, buildLead(body, type, page), type, crmUrl);
+        fields.push({ name: 'Zoho Desk', value: t.url ? `[Ticket #${t.number}](${t.url})` : `Ticket #${t.number}`, inline: true });
+      } catch (e) {
+        console.error('Zoho Desk ticket failed', e);
+        fields.push({ name: '⚠️ Zoho Desk', value: String(e.message || e).slice(0, 200), inline: false });
+      }
+    }
+  })();
+
+  const [email] = await Promise.all([emailP, zohoP]);
+  if (env.LEAD_EMAIL_TO && env.MS_CLIENT_ID) {
+    fields.push(email.ok
+      ? { name: 'Email backup', value: `Sent to ${env.LEAD_EMAIL_TO}`, inline: true }
+      : { name: '⚠️ Email backup', value: String(email.e && email.e.message || email.e).slice(0, 200), inline: false });
+  }
+
+  const hook = env.LEADS_WEBHOOK_URL || env.DISCORD_WEBHOOK_URL;
+  if (!hook) return;
+  const res = await fetch(hook, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...leadMention(env, type),
+      embeds: [{
+        title: LEAD_TITLES[type] || '🆕 Website form submission',
+        color: 0x1d4ed8,
+        fields: fields.slice(0, 25),
+        footer: { text: 'kjjtech.com website form' },
+        timestamp: new Date().toISOString(),
+      }],
+    }),
+  });
+  if (!res.ok) console.error('Lead Discord ping failed', res.status, await res.text());
+}
+
+async function handleLead(req, env, ctx) {
   const origin = req.headers.get('Origin') || '';
-  if (origin && !/^https:\/\/(www\.)?kjjtech\.com$/.test(origin)) {
+  if (origin && !LEAD_ORIGIN_RE.test(origin)) {
     return new Response('forbidden', { status: 403 });
   }
   let body = {};
@@ -285,30 +402,31 @@ async function handleLeadBackup(req, env) {
     else body = Object.fromEntries((await req.formData()).entries());
   } catch { return new Response('bad request', { status: 400 }); }
 
-  // Honeypots filled in by bots
-  if (body._gotcha || body.website) return new Response('ok');
+  // Honeypots filled in by bots: pretend it worked.
+  if (body._gotcha || body.website) return leadReply(req, body, true);
 
   const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
   const type = clip(body.form_type, 40) || 'website_form';
-  const page = clip(body.page, 200);
+  let page = clip(body.page, 200);
+  if (!page) { try { page = new URL(req.headers.get('Referer') || '').pathname.slice(0, 200); } catch {} }
   const contact = clip(body.email || body.contact || body.phone, 200);
-  if (!contact) return new Response('ok');
+  if (!contact) return leadReply(req, body, false, 'Please include an email address or phone number.');
 
-  const skip = new Set(['form_type', 'page', '_subject', '_next', '_gotcha', 'cf-turnstile-response']);
+  const skip = new Set(['form_type', 'page', 'cf-turnstile-response']);
   const fields = [];
   for (const [k, v] of Object.entries(body)) {
     if (skip.has(k) || k.startsWith('_')) continue;
     const val = clip(v, 900);
     if (!val) continue;
     const label = k.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 60);
-    const long = val.length > 60;
-    fields.push({ name: label, value: val, inline: !long });
+    fields.push({ name: label, value: val, inline: val.length <= 60 });
     if (fields.length >= 20) break;
   }
   if (page) fields.push({ name: 'Page', value: page, inline: true });
 
-  const dom = emailDomain(clip(body.email, 200));
-  const status = DISPOSABLE_EMAIL_DOMAINS.has(dom) ? 'spam' : 'new';
+  const verdict = scoreLeadSpam(body);
+  const status = verdict.spam ? 'spam' : 'new';
+  if (verdict.spam) console.log('Lead flagged as spam', verdict.reasons.join(','));
 
   try {
     await env.DB.prepare(
@@ -320,50 +438,15 @@ async function handleLeadBackup(req, env) {
       `INSERT INTO leads (id, email, source, resource, status, created_at)
        VALUES (?, ?, ?, ?, ?, datetime('now'))`
     ).bind(crypto.randomUUID(), contact, page, type, status).run();
-  } catch (e) { console.error('Lead store failed', e); }
-
-  if (status === 'new') {
-    // Zoho CRM lead first, so the Discord ping can link to it
-    if (zohoEnabled(env)) {
-      let crmUrl = '';
-      try {
-        const id = await createZohoLead(env, body, type, page);
-        if (id) {
-          crmUrl = `https://crm.zoho.com/crm/${env.ZOHO_CRM_ORG || 'org922574101'}/tab/Leads/${id}`;
-          fields.push({ name: 'Zoho CRM', value: `[Open lead](${crmUrl})`, inline: true });
-        }
-      } catch (e) {
-        console.error('Zoho CRM lead failed', e);
-        fields.push({ name: '⚠️ Zoho CRM', value: String(e.message || e).slice(0, 200), inline: false });
-      }
-      // Zoho Desk ticket (set ZOHO_DESK_TICKETS = "off" to disable)
-      if (env.ZOHO_DESK_TICKETS !== 'off') {
-        try {
-          const t = await createDeskTicket(env, buildLead(body, type, page), type, crmUrl);
-          fields.push({ name: 'Zoho Desk', value: t.url ? `[Ticket #${t.number}](${t.url})` : `Ticket #${t.number}`, inline: true });
-        } catch (e) {
-          console.error('Zoho Desk ticket failed', e);
-          fields.push({ name: '⚠️ Zoho Desk', value: String(e.message || e).slice(0, 200), inline: false });
-        }
-      }
-    }
-    const hook = env.LEADS_WEBHOOK_URL || env.DISCORD_WEBHOOK_URL;
-    const res = await fetch(hook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...leadMention(env, type),
-        embeds: [{
-        title: LEAD_TITLES[type] || '🆕 Website form submission',
-        color: 0x1d4ed8,
-        fields,
-        footer: { text: 'Backup copy · the Formspree email should also arrive' },
-        timestamp: new Date().toISOString(),
-      }] }),
-    });
-    if (!res.ok) console.error('Lead Discord ping failed', res.status, await res.text());
+  } catch (e) {
+    // Not stored: still try every notification before answering, so nothing is lost.
+    console.error('Lead store failed', e);
+    if (status === 'new') await notifyLead(env, body, type, page, fields);
+    return leadReply(req, body, true);
   }
-  return new Response('ok', { status: 200, headers: { 'Access-Control-Allow-Origin': 'https://kjjtech.com' } });
+
+  if (status === 'new') ctx.waitUntil(notifyLead(env, body, type, page, fields));
+  return leadReply(req, body, true);
 }
 
 async function ghHeaders(env) {
@@ -467,7 +550,7 @@ function htmlPage(title, body, opts = {}) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const { pathname } = url;
 
@@ -642,8 +725,8 @@ export default {
         return Response.json(await runLeadEmails(env, { dryRun: true }));
       }
 
-      // Backup copy of website form submissions → Discord
-      if (pathname === '/lead' && req.method === 'POST') return await handleLeadBackup(req, env);
+      // Website contact forms → D1, then Zoho CRM + Desk, email backup, Discord
+      if (pathname === '/lead' && req.method === 'POST') return await handleLead(req, env, ctx);
 
       // Approve / deny / remove
       const m =pathname.match(/^\/review\/([^/]+)\/(approve|deny|remove)$/);

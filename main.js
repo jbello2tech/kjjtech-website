@@ -155,17 +155,49 @@ document.addEventListener('click', (e) => {
 })();
 
 
-// Backup every Formspree form submission to the KJJ Tech worker (Discord + D1),
-// so a lead is never lost if the notification email gets filtered.
+// Website contact forms post to the KJJ Tech lead worker, which stores the
+// lead and opens it in Zoho CRM + Desk (plus email backup and Discord).
+// With JS we submit in the background, then go to the form's _next page;
+// on any failure the visitor sees an error and our number, and nothing is lost.
+// Without JS the plain POST still works (the worker redirects to _next).
 (function () {
-  if (!navigator.sendBeacon) return;
-  document.querySelectorAll('form[action*="formspree.io"]').forEach(function (form) {
-    form.addEventListener('submit', function () {
-      try {
-        var fd = new FormData(form);
-        fd.append('page', location.pathname);
-        navigator.sendBeacon('https://reviews.kjjtech.com/lead', fd);
-      } catch (e) { /* never block the real submission */ }
+  if (!window.fetch || !window.FormData) return;
+  document.querySelectorAll('form[action="https://reviews.kjjtech.com/lead"]').forEach(function (form) {
+    var btn = form.querySelector('[type="submit"]');
+    var label = btn ? btn.innerHTML : '';
+    var err = document.createElement('p');
+    err.className = 'form__error';
+    err.setAttribute('role', 'alert');
+    if (btn) btn.insertAdjacentElement('afterend', err); else form.appendChild(err);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (form.dataset.sending) return;
+      form.dataset.sending = '1';
+      err.classList.remove('show');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      var fd = new FormData(form);
+      fd.append('page', location.pathname);
+      var next = (form.querySelector('[name="_next"]') || {}).value || '/thanks.html';
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl && setTimeout(function () { ctrl.abort(); }, 20000);
+      fetch(form.action, { method: 'POST', body: fd, headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || 'send failed');
+          location.href = next;
+        })
+        .catch(function (ex) {
+          var msg = ex && ex.message && ex.message !== 'send failed' && ex.name !== 'AbortError' && ex.name !== 'TypeError' ? ex.message + ' ' : '';
+          err.innerHTML = '';
+          err.appendChild(document.createTextNode(msg + 'Sorry, your message did not go through. Please try again, or call or text '));
+          var a = document.createElement('a'); a.href = 'tel:+19145279957'; a.textContent = '(914) 527-9957';
+          err.appendChild(a); err.appendChild(document.createTextNode('.'));
+          err.classList.add('show');
+          if (btn) { btn.disabled = false; btn.innerHTML = label; }
+          delete form.dataset.sending;
+        })
+        .then(function () { if (timer) clearTimeout(timer); });
     });
   });
 })();
