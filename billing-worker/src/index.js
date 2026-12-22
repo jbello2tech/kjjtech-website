@@ -23,12 +23,10 @@ export default {
     try { event = JSON.parse(body); } catch { return new Response('Bad JSON', { status: 400 }); }
 
     // Stripe retries and manual resends reuse the same event ID: alert only once per event.
-    if (env.SEEN && event.id) {
-      const key = `evt:${event.id}`;
-      if (await env.SEEN.get(key)) {
-        return new Response(JSON.stringify({ received: true, duplicate: true }), { headers: { 'content-type': 'application/json' } });
-      }
-      await env.SEEN.put(key, '1', { expirationTtl: 7 * 24 * 3600 });
+    // The event is marked as seen only after an alert got through (below).
+    const seenKey = env.SEEN && event.id ? `evt:${event.id}` : null;
+    if (seenKey && await env.SEEN.get(seenKey)) {
+      return new Response(JSON.stringify({ received: true, duplicate: true }), { headers: { 'content-type': 'application/json' } });
     }
 
     const alert = await buildAlert(event, env);
@@ -38,6 +36,14 @@ export default {
       results.forEach((r, i) => {
         if (r.status === 'rejected') console.error(i ? 'email failed' : 'discord failed', safeError(r.reason));
       });
+      // Neither channel delivered: fail so Stripe retries later instead of losing the alert.
+      if (!results.some(r => r.status === 'fulfilled' && r.value === true)) {
+        return new Response('Alert not delivered', { status: 500 });
+      }
+      if (seenKey) {
+        try { await env.SEEN.put(seenKey, '1', { expirationTtl: 7 * 24 * 3600 }); }
+        catch (e) { console.error('dedupe write failed', safeError(e)); }
+      }
     }
     return new Response(JSON.stringify({ received: true }), { headers: { 'content-type': 'application/json' } });
   },
@@ -214,7 +220,7 @@ export async function buildAlert(event, env) {
 // ---- Delivery ------------------------------------------------------------
 
 async function sendDiscord(env, a) {
-  if (!env.DISCORD_WEBHOOK_URL) return;
+  if (!env.DISCORD_WEBHOOK_URL) return false;
   const mention = a.level === 'bad' && env.DISCORD_MENTION_USER_ID ? `<@${env.DISCORD_MENTION_USER_ID}> ` : '';
   const res = await fetch(env.DISCORD_WEBHOOK_URL, {
     method: 'POST',
@@ -226,6 +232,7 @@ async function sendDiscord(env, a) {
     }),
   });
   if (!res.ok) throw new Error(`Discord ${res.status}`);
+  return true;
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -241,7 +248,7 @@ export function emailHtml(a) {
 }
 
 async function sendEmail(env, a) {
-  if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.MS_CLIENT_SECRET || !env.NOTIFY_TO) return;
+  if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.MS_CLIENT_SECRET || !env.NOTIFY_TO) return false;
   const tok = await fetch(`https://login.microsoftonline.com/${env.MS_TENANT_ID}/oauth2/v2.0/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -261,4 +268,5 @@ async function sendEmail(env, a) {
     }),
   });
   if (!res.ok) throw new Error(`Graph sendMail ${res.status} ${await res.text()}`);
+  return true;
 }

@@ -167,6 +167,7 @@ function buildTestimonialBlock(review) {
 
   // Google's Review structured data rejects generic author names like "Verified Client".
   // Emit JSON-LD only when we have a real person name to cite.
+  // "<" is escaped so review text can never close the script tag and inject code.
   const jsonLd = isAnon ? '' : `
           <script type="application/ld+json">
           ${JSON.stringify({
@@ -185,7 +186,7 @@ function buildTestimonialBlock(review) {
             "author": { "@type": "Person", "name": review.name },
             "reviewBody": quote,
             "datePublished": datePublished
-          })}
+          }).replace(/</g, '\\u003c')}
           </script>`;
 
   return `        <!-- review:${id} -->
@@ -319,7 +320,29 @@ function scoreLeadSpam(body) {
   for (const marker of SPAM_MARKERS) {
     if (text.includes(marker)) { score += 2; reasons.push(`marker:${marker}`); }
   }
-  return { spam: score >= SPAM_THRESHOLD, score, reasons };
+  // Link markup and drug spam is certain; anything else flagged could be a real
+  // customer (e.g. a business called "Booking.com"), so it still reaches Discord.
+  const certain = reasons.includes('link-markup') || reasons.includes('pharma');
+  return { spam: score >= SPAM_THRESHOLD, certain, score, reasons };
+}
+
+// Flagged but uncertain leads: Discord only, clearly labelled, no @mention.
+async function notifyPossibleSpam(env, type, fields, reasons) {
+  const hook = env.LEADS_WEBHOOK_URL || env.DISCORD_WEBHOOK_URL;
+  if (!hook) return;
+  const res = await fetch(hook, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ embeds: [{
+      title: `⚠️ Possible spam: ${(LEAD_TITLES[type] || '🆕 Website form submission').replace(/^\S+\s/, '')}`,
+      description: 'Flagged by the spam filter. Not added to Zoho or emailed. If it looks real, reply to them directly.',
+      color: 0x9ca3af,
+      fields: [...fields.slice(0, 24), { name: 'Why flagged', value: reasons.join(', ').slice(0, 500), inline: false }],
+      footer: { text: 'kjjtech.com website form' },
+      timestamp: new Date().toISOString(),
+    }] }),
+  });
+  if (!res.ok) console.error('Possible-spam Discord ping failed', res.status, await res.text());
 }
 
 function leadEmailHtml(title, fields) {
@@ -450,6 +473,10 @@ async function handleLead(req, env, ctx) {
   const verdict = scoreLeadSpam(body);
   const status = verdict.spam ? 'spam' : 'new';
   if (verdict.spam) console.log('Lead flagged as spam', verdict.reasons.join(','));
+  const notify = async () => {
+    if (status === 'new') await notifyLead(env, body, type, page, fields);
+    else if (!verdict.certain) await notifyPossibleSpam(env, type, fields, verdict.reasons);
+  };
 
   try {
     await env.DB.prepare(
@@ -464,11 +491,11 @@ async function handleLead(req, env, ctx) {
   } catch (e) {
     // Not stored: still try every notification before answering, so nothing is lost.
     console.error('Lead store failed', e);
-    if (status === 'new') await notifyLead(env, body, type, page, fields);
+    await notify();
     return leadReply(req, body, true);
   }
 
-  if (status === 'new') ctx.waitUntil(notifyLead(env, body, type, page, fields));
+  ctx.waitUntil(notify());
   return leadReply(req, body, true);
 }
 
@@ -538,7 +565,7 @@ async function commitApprovalToGitHub(env, review) {
     throw new Error('Insertion marker <!-- REVIEWS:END --> not found in index.html');
   }
   const block = buildTestimonialBlock(review);
-  const newContent = syncAggregateRating(content.replace(marker, `${block}${marker}`));
+  const newContent = syncAggregateRating(content.replace(marker, () => `${block}${marker}`));
   const displayName = review.display_anonymously === 'Yes' ? 'Verified Client' : review.name;
   await putIndexHtml(env, newContent, sha, `Publish approved review from ${displayName}`);
 }

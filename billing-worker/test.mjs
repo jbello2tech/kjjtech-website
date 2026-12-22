@@ -46,5 +46,20 @@ const d = JSON.parse(calls.find(c => c.url.includes('discord')).body); console.l
 r = await worker.fetch(new Request('https://billing.test/stripe', { method: 'POST', body, headers: { 'stripe-signature': 't=1,v1=abc' } }), env); console.log('bad sig ->', r.status);
 r = await worker.fetch(new Request('https://billing.test/stripe', { method: 'POST', body, headers: { 'stripe-signature': await sign(body, Math.floor(Date.now()/1000)-1000) } }), env); console.log('stale sig ->', r.status);
 r = await worker.fetch(new Request('https://billing.test/', { method: 'GET' }), env); console.log('health ->', r.status, await r.text());
+// Delivery failures: both channels down -> 500 and not marked seen, so Stripe's retry alerts.
+{
+  const assert = (await import('node:assert')).strict;
+  const okFetch = globalThis.fetch, seen = new Map();
+  const e2 = { ...env, SEEN: { get: async k => seen.get(k) || null, put: async (k, v) => { seen.set(k, v); } } };
+  const b2 = JSON.stringify({ ...events[0], id: 'evt_fail' });
+  const send = async () => worker.fetch(new Request('https://billing.test/stripe', { method: 'POST', body: b2, headers: { 'stripe-signature': await sign(b2) } }), e2);
+  globalThis.fetch = async () => new Response('down', { status: 503 });
+  assert.equal((await send()).status, 500); assert.equal(seen.size, 0);
+  globalThis.fetch = async (u, i) => String(u).includes('discord') ? new Response('down', { status: 503 }) : okFetch(u, i);
+  assert.equal((await send()).status, 200); assert.equal(seen.size, 1);
+  globalThis.fetch = okFetch;
+  assert.match(await (await send()).text(), /duplicate/);
+  console.log('delivery failure -> retry, one channel up -> ok, then deduped: PASS');
+}
 import { writeFileSync } from 'node:fs';
 if (process.argv[2]) writeFileSync(process.argv[2], emailHtml(await buildAlert(events[0], env)));
