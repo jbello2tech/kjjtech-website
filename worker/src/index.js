@@ -293,7 +293,16 @@ function leadReply(req, body, ok, error) {
     { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 
-// Spam heuristics for the contact forms (same signals as scoreSpam).
+// Leads must be reachable: a real-looking email, or a phone number (7+ digits).
+function isReachable(contact) {
+  return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(contact) || (contact.match(/\d/g) || []).length >= 7;
+}
+
+// Link markup is never typed by a real customer; a plain pasted URL or two can be.
+const LINK_MARKUP_RE = /<a\s[^>]*href|\[url[=\]]|\[link[=\]]/i;
+const PHARMA_RE = /\b(cytotec|misoprostol|propecia|cialis|viagra|levitra|sildenafil|tadalafil|tramadol|xanax|ivermectin)\b/i;
+
+// Spam heuristics for the contact forms (scoreSpam signals plus message links).
 function scoreLeadSpam(body) {
   let score = 0;
   const reasons = [];
@@ -304,6 +313,9 @@ function scoreLeadSpam(body) {
   const dom = emailDomain(body.email);
   if (dom && DISPOSABLE_EMAIL_DOMAINS.has(dom)) { score += 3; reasons.push(`disposable-email:${dom}`); }
   const text = Object.entries(body).filter(([k]) => !k.startsWith('_')).map(([, v]) => String(v)).join('\n').toLowerCase();
+  if (LINK_MARKUP_RE.test(text)) { score += 3; reasons.push('link-markup'); }
+  if ((text.match(/https?:\/\//g) || []).length >= 4) { score += 3; reasons.push('many-links'); }
+  if (PHARMA_RE.test(text)) { score += 3; reasons.push('pharma'); }
   for (const marker of SPAM_MARKERS) {
     if (text.includes(marker)) { score += 2; reasons.push(`marker:${marker}`); }
   }
@@ -411,6 +423,17 @@ async function handleLead(req, env, ctx) {
   if (!page) { try { page = new URL(req.headers.get('Referer') || '').pathname.slice(0, 200); } catch {} }
   const contact = clip(body.email || body.contact || body.phone, 200);
   if (!contact) return leadReply(req, body, false, 'Please include an email address or phone number.');
+  if (!isReachable(contact)) return leadReply(req, body, false, 'Please enter a valid email address or phone number.');
+
+  // Bots that POST straight here have no Turnstile token. Real visitors who fail
+  // the check see an error with our phone number, so no lead disappears silently.
+  if (env.TURNSTILE_SECRET) {
+    const ip = req.headers.get('CF-Connecting-IP') || '';
+    if (!(await verifyTurnstile(env, body['cf-turnstile-response'] || '', ip))) {
+      console.log('Lead rejected: Turnstile failed', type, page);
+      return leadReply(req, body, false, "We couldn't confirm you're human.");
+    }
+  }
 
   const skip = new Set(['form_type', 'page', 'cf-turnstile-response']);
   const fields = [];

@@ -1623,6 +1623,7 @@ a.g-review__name:hover { text-decoration: underline; }
 .post__info-form label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; }
 .post__info-form .post__info-wide { grid-column: 1 / -1; }
 .post__info-form select { width: 100%; padding: 0.75rem 1rem; border: 1.5px solid var(--gray-100); border-radius: 8px; font-size: 0.9rem; background: var(--white); color: var(--black); }
+.lead-turnstile { grid-column: 1 / -1; width: 100%; min-height: 65px; margin-bottom: 0.75rem; }
 .post__info-form button { grid-column: 1 / -1; justify-self: center; }
 @media (max-width: 600px) { .post__info-form { grid-template-columns: 1fr; } }
 

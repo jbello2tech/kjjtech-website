@@ -196,6 +196,9 @@ document.addEventListener('click', (e) => {
           err.classList.add('show');
           if (btn) { btn.disabled = false; btn.innerHTML = label; }
           delete form.dataset.sending;
+          // Turnstile tokens are single use: get a fresh one for the retry
+          var ts = form.querySelector('.cf-turnstile');
+          if (ts && window.turnstile) { try { window.turnstile.reset(ts); } catch (e2) {} }
         })
         .then(function () { if (timer) clearTimeout(timer); });
     });
