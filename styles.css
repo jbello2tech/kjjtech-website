@@ -1755,3 +1755,10 @@ div.faq__answer p + p, div.faq__answer ul + p { margin-top: .75rem; }
 .faq__steps { list-style: disc; }
 .faq__steps li { margin-bottom: .5rem; font-size: inherit; line-height: inherit; color: inherit; }
 .faq__answer code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; background: #eef2f8; color: #1e3a8a; padding: .1em .4em; border-radius: 4px; white-space: nowrap; }
+
+/* ─── Promo video ─── */
+.promo { padding: 6rem 0; background: var(--gray-50); border-bottom: 1px solid var(--gray-100); }
+.promo .section-header { margin-bottom: 2.5rem; }
+.promo__video { display: block; width: 100%; max-width: 960px; height: auto; aspect-ratio: 16 / 9; margin: 0 auto; border-radius: 16px; background: var(--black); }
+.promo__note { margin-top: 0.9rem; text-align: center; font-size: 0.85rem; color: var(--gray-500); }
+@media (max-width: 640px) { .promo { padding: 4rem 0; } .promo__video { border-radius: 10px; } }
