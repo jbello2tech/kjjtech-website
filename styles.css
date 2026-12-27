@@ -1651,7 +1651,7 @@ a.g-review__name:hover { text-decoration: underline; }
 .promo-bar__tag { display: inline-block; margin-right: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 1px; }
 .promo-bar__close { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: 0; color: rgba(255,255,255,0.6); font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0.25rem; }
 .promo-bar__close:hover { color: #fff; }
-@media (max-width: 520px) { .promo-bar__extra { display: none; } .promo-bar__link { font-size: 0.75rem; } }
+@media (max-width: 600px) { .promo-bar__extra { display: none; } .promo-bar__link { font-size: 0.75rem; } }
 
 /* ─── Homepage feature card ─── */
 .services .card--feature { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: center; border: 2px solid var(--accent); color: inherit; }
