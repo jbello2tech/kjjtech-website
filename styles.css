@@ -1437,7 +1437,7 @@ h1 { font-family: var(--font); }
 .founder-card__photo { width: 100%; max-width: 260px; margin: 0 auto; height: auto; aspect-ratio: 296 / 400; object-fit: cover; border-radius: 14px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
 .founder-card__name { margin-top: 1.25rem; font-family: var(--font); font-size: 1.15rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--black); }
 .founder-card__role { margin-top: 0.25rem; font-size: 0.85rem; color: var(--gray-500); }
-.founder-card__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--gray-100); }
+.founder-card__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--gray-100); }
 .founder-card__stats .stat { display: flex; flex-direction: column; align-items: center; }
 .founder-card__stats .stat__num { font-size: 1.6rem; color: var(--accent); }
 .founder-card__stats .stat__label { font-size: 0.72rem; }
