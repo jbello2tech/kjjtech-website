@@ -40,13 +40,13 @@
   {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    "headline": "UniFi Protect Setup Guide: Cameras, Storage & Best Practices",
+    "headline": "UniFi Protect Setup & Installation Guide",
     "description": "How to set up UniFi Protect: choosing a recorder, camera placement, a separate camera VLAN, recording modes, smart detections and retention.",
     "image": "https://kjjtech.com/blog/img/og/unifi-protect-setup-guide.png",
     "author": { "@type": "Person", "name": "Jorge Bello", "url": "https://kjjtech.com/#about", "jobTitle": "Founder, KJJ Tech" },
     "publisher": { "@type": "Organization", "name": "KJJ Tech", "logo": { "@type": "ImageObject", "url": "https://kjjtech.com/logo.jpg" } },
     "datePublished": "2026-11-23",
-    "dateModified": "2026-11-23",
+    "dateModified": "2026-12-30",
     "mainEntityOfPage": "https://kjjtech.com/blog/unifi-protect-setup-guide.html"
   }
   </script>
@@ -57,7 +57,7 @@
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://kjjtech.com/" },
       { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://kjjtech.com/blog/" },
-      { "@type": "ListItem", "position": 3, "name": "UniFi Protect Setup Guide: Cameras, Storage & Best Practices", "item": "https://kjjtech.com/blog/unifi-protect-setup-guide.html" }
+      { "@type": "ListItem", "position": 3, "name": "UniFi Protect Setup & Installation Guide", "item": "https://kjjtech.com/blog/unifi-protect-setup-guide.html" }
     ]
   }
   </script>
@@ -93,8 +93,8 @@
     </a>
 
     <span class="post__tag">Guide</span>
-    <h1 class="post__title">UniFi Protect Setup Guide: Cameras, Storage &amp; Best Practices</h1>
-    <p class="post__meta">By <a href="/#about" rel="author">Jorge Bello</a>, founder &middot; <time datetime="2026-11-23">Nov 23, 2026</time> &middot; 9 min read</p>
+    <h1 class="post__title">UniFi Protect Setup &amp; Installation Guide</h1>
+    <p class="post__meta">By <a href="/#about" rel="author">Jorge Bello</a>, founder &middot; <time datetime="2026-11-23">Nov 23, 2026</time> &middot; Updated <time datetime="2026-12-30">Dec 30, 2026</time> &middot; 9 min read</p>
 
     <div class="post__body">
       <p>UniFi Protect is Ubiquiti's security camera system, and it's one of the most popular upgrades we install. Cameras plug into the same network as your Wi-Fi, recordings stay on a drive at your home or business, and there's no monthly fee per camera. Setup is simple, but a few early decisions (where video is stored, how long it's kept, and which network the cameras live on) make the difference between a system you trust and one that quietly stops recording.</p>
@@ -130,7 +130,53 @@
         <li><strong>A Cloud Gateway with a drive slot</strong> (for example the Cloud Gateway Max, UDM Pro or UDM SE). Your router and camera recorder in one box. Good for homes and small offices with a handful of cameras.</li>
         <li><strong>A dedicated recorder (UNVR or UNVR Pro)</strong> with multiple drive bays. Better for more cameras, longer retention, or when you want camera recording separate from the router.</li>
       </ul>
-      <p>Single-drive consoles have no drive redundancy: if that drive fails, its recordings are gone. For a business that may need footage later, a multi-bay recorder with redundant drives is worth it. Check Ubiquiti's <a href="https://techspecs.ui.com" target="_blank" rel="noopener">tech specs</a> for each model's current camera limits before you buy.</p>
+      <h3>UniFi Protect recorder comparison</h3>
+      <p>These are Ubiquiti's published camera limits. Each column assumes every camera is that resolution, so a mix lands somewhere in between.</p>
+      <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 1px solid currentColor;"><th style="text-align:left; padding: 0.5rem;">Recorder</th><th style="text-align:left; padding: 0.5rem;">HD cameras</th><th style="text-align:left; padding: 0.5rem;">2K cameras</th><th style="text-align:left; padding: 0.5rem;">4K cameras</th><th style="text-align:left; padding: 0.5rem;">Video storage</th></tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding: 0.5rem;"><strong>Cloud Gateway Max</strong></td><td style="padding: 0.5rem;">15</td><td style="padding: 0.5rem;">8</td><td style="padding: 0.5rem;">5</td><td style="padding: 0.5rem;">One NVMe SSD, up to 2 TB</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>Dream Machine SE</strong></td><td style="padding: 0.5rem;">24</td><td style="padding: 0.5rem;">14</td><td style="padding: 0.5rem;">8</td><td style="padding: 0.5rem;">One 3.5&quot; drive</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>Dream Machine Pro Max</strong></td><td style="padding: 0.5rem;">50</td><td style="padding: 0.5rem;">25</td><td style="padding: 0.5rem;">15</td><td style="padding: 0.5rem;">Two 3.5&quot; drives</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>UNVR</strong></td><td style="padding: 0.5rem;">60</td><td style="padding: 0.5rem;">30</td><td style="padding: 0.5rem;">18</td><td style="padding: 0.5rem;">Four drives</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>UNVR Pro</strong></td><td style="padding: 0.5rem;">70</td><td style="padding: 0.5rem;">35</td><td style="padding: 0.5rem;">24</td><td style="padding: 0.5rem;">Seven drives</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>UNVR G2 Pro</strong></td><td style="padding: 0.5rem;">100</td><td style="padding: 0.5rem;">70</td><td style="padding: 0.5rem;">50</td><td style="padding: 0.5rem;">Eight drives</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Treat the limits as estimates, not targets. A gateway that also runs your network has less headroom for cameras, so we'd leave room to add a few later. Specs change, so check Ubiquiti's <a href="https://techspecs.ui.com" target="_blank" rel="noopener">tech specs</a> before you buy.</p>
+      <p><strong>Which one should you pick?</strong></p>
+      <ul>
+        <li><strong>A few cameras at home:</strong> a Cloud Gateway Max keeps the router and recorder in one small box. Its SSD tops out at 2 TB, so plan on recording detections instead of 24/7.</li>
+        <li><strong>A larger home or small office:</strong> a Dream Machine SE or Pro Max takes full-size hard drives, which cost less per terabyte.</li>
+        <li><strong>A business that may need the footage later:</strong> a UNVR or larger. With one drive, a failure means the recordings are gone. With several, you can set up redundancy and replace a failed drive without losing video.</li>
+      </ul>
+
+      <h2>How Much Storage Do You Need?</h2>
+      <p>Storage comes down to bitrate, number of cameras and days. The formula is <strong>Mbps &times; 10.8 = GB per camera per day</strong>. Here's what that means for a month of nonstop recording:</p>
+      <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 1px solid currentColor;"><th style="text-align:left; padding: 0.5rem;">Cameras (24/7, 30 days)</th><th style="text-align:left; padding: 0.5rem;">HD at 2 Mbps</th><th style="text-align:left; padding: 0.5rem;">2K at 4 Mbps</th><th style="text-align:left; padding: 0.5rem;">4K at 8 Mbps</th></tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding: 0.5rem;"><strong>1 camera, per day</strong></td><td style="padding: 0.5rem;">22 GB</td><td style="padding: 0.5rem;">43 GB</td><td style="padding: 0.5rem;">86 GB</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>4 cameras</strong></td><td style="padding: 0.5rem;">2.6 TB</td><td style="padding: 0.5rem;">5.2 TB</td><td style="padding: 0.5rem;">10.4 TB</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>8 cameras</strong></td><td style="padding: 0.5rem;">5.2 TB</td><td style="padding: 0.5rem;">10.4 TB</td><td style="padding: 0.5rem;">20.7 TB</td></tr>
+          <tr><td style="padding: 0.5rem;"><strong>16 cameras</strong></td><td style="padding: 0.5rem;">10.4 TB</td><td style="padding: 0.5rem;">20.7 TB</td><td style="padding: 0.5rem;">41.5 TB</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The bitrates above are planning assumptions, not Ubiquiti specs. Real numbers move with frame rate, image quality and how busy the scene is, so check your cameras' actual bitrate once they're running. Then adjust for three things:</p>
+      <ul>
+        <li><strong>Add 25-30% headroom</strong> for busy scenes and cameras you add later.</li>
+        <li><strong>Redundancy uses space.</strong> Four 8 TB drives with single-drive protection give you about 24 TB of usable space, not 32 TB.</li>
+        <li><strong>Detections-only recording uses far less.</strong> How much less depends on how often something moves in front of the camera.</li>
+      </ul>
+      <p><strong>Example:</strong> eight 2K cameras recording 24/7 for 30 days need about 10.4 TB, or roughly 13 TB with headroom. That's more than a Cloud Gateway Max can hold, but comfortable on a UNVR with four 8 TB drives.</p>
 
       <h2>Step 2: Plan Camera Locations</h2>
       <ul>
@@ -141,7 +187,18 @@
         <li><strong>One cable per camera</strong> back to the PoE switch. Plan cable paths before you mount anything.</li>
       </ul>
 
-      <h2>Step 3: Put Cameras on Their Own Network</h2>
+      <h2>Step 3: Install and Wire the Cameras</h2>
+      <ol>
+        <li><strong>Test before you mount.</strong> Plug each camera in at a desk, adopt it and update it. A bad camera or cable is much easier to find there than on a ladder.</li>
+        <li><strong>Run one Ethernet cable per camera</strong> back to the PoE switch, 328 feet (100 meters) at most. Use solid copper Cat6, and outdoor-rated cable anywhere it's exposed to sun or moisture.</li>
+        <li><strong>Check the view before drilling.</strong> Hold the camera in place and look at the live picture on your phone, once in daylight and once after dark.</li>
+        <li><strong>Protect the connection.</strong> Keep outdoor connectors inside a junction box or behind the mount, seal the hole, and leave a drip loop so water runs away from the camera.</li>
+        <li><strong>Label both ends of every cable.</strong> It saves time whenever a camera needs work.</li>
+      </ol>
+      <h3>Check your PoE budget</h3>
+      <p>Add up the maximum wattage of every device the switch will power, then leave about 25% spare. For example, eight cameras at 10 W and two access points at 20 W need 120 W, so look for a switch with a PoE budget of at least 150 W. Infrared lights and pan-tilt motors push usage up at night, which is why an overloaded switch often shows up as cameras dropping after dark.</p>
+
+      <h2>Step 4: Put Cameras on Their Own Network</h2>
 
       <p>Cameras are among the least-secure devices on any network. We always put them on their own network (VLAN) so a compromised camera can't reach your computers:</p>
       <ol>
@@ -151,7 +208,7 @@
       </ol>
       <p>Never port-forward a camera or recorder to the internet. The Protect app already gives you encrypted remote access without opening ports.</p>
 
-      <h2>Step 4: Adopt and Configure the Cameras</h2>
+      <h2>Step 5: Adopt and Configure the Cameras</h2>
       <ol>
         <li>Plug each camera into the PoE switch. New cameras show up in Protect, ready to adopt.</li>
         <li>Adopt each one and give it a clear name (&ldquo;Front Door,&rdquo; &ldquo;Driveway&rdquo;) so you can find footage fast.</li>
@@ -161,7 +218,7 @@
       </ol>
       <p>Smart detections run on UniFi's own cameras. Third-party ONVIF cameras can be added to Protect, but need extra hardware for the same AI features.</p>
 
-      <h2>Step 5: Set Retention</h2>
+      <h2>Step 6: Set Retention</h2>
       <p>Retention is how many days of video you keep. Protect fills the drive and overwrites the oldest footage, so retention depends on the number of cameras, resolution, recording mode and drive size.</p>
       <ul>
         <li>Set retention in <strong>Settings &rarr; Storage Manager</strong> (and per camera, or in bulk in the <strong>Recording Manager</strong>).</li>
@@ -169,7 +226,7 @@
         <li>After a week of real recording, check how many days you're actually getting and adjust.</li>
       </ul>
 
-      <h2>Step 6: Alerts, Users and Remote Access</h2>
+      <h2>Step 7: Alerts, Users and Remote Access</h2>
       <ul>
         <li>Set notifications for the cameras and detections that matter, and schedule them (for example, alerts only when the business is closed).</li>
         <li>Give each family member or employee their own UniFi account with only the access they need, instead of sharing one login.</li>
@@ -194,7 +251,13 @@
       <p>Yes, through the UniFi Protect app, without opening any ports on your router.</p>
 
       <h3>How many cameras can I add?</h3>
-      <p>It depends on the console. Small consoles support a handful of cameras; dedicated recorders support many more. Check the model's tech specs, and leave room to grow.</p>
+      <p>It depends on the recorder and resolution. Ubiquiti lists 5 cameras in 4K for a Cloud Gateway Max, 18 for a UNVR and 50 for a UNVR G2 Pro, and more at lower resolutions.</p>
+
+      <h3>How long does UniFi Protect keep video?</h3>
+      <p>Until the drive fills up or it reaches the retention limit you set, whichever comes first. Then the oldest video is overwritten. As a rough guide, one 2K camera recording 24/7 uses about 1.3 TB a month.</p>
+
+      <h3>Can I install UniFi Protect cameras myself?</h3>
+      <p>Yes, if you're comfortable running Ethernet and working on a ladder. Cabling and weatherproofing are usually the hard parts. You can also mount the cameras yourself and have us configure the system remotely.</p>
 
       <h3>Do I need a separate network for cameras?</h3>
       <p>It isn't required, but we strongly recommend it. A separate camera network with firewall rules is one of the simplest ways to keep a cheap or compromised device away from your computers.</p>
