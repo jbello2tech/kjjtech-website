@@ -114,10 +114,23 @@ document.addEventListener('click', (e) => {
     gtag('event', 'begin_checkout', { link_url: href, page_path: location.pathname });
   } else if (href.startsWith('tel:')) {
     gtag('event', 'phone_click', { page_path: location.pathname });
+  } else if (href.startsWith('sms:')) {
+    gtag('event', 'text_click', { page_path: location.pathname });
   } else if (href.startsWith('mailto:')) {
     gtag('event', 'email_click', { page_path: location.pathname });
+  } else if (href.includes('calendly.com/jbello-kjjtech')) {
+    gtag('event', 'calendly_click', { page_path: location.pathname });
   } else if (href.includes('join.zoho.com')) {
     gtag('event', 'remote_session_click', { page_path: location.pathname });
+  }
+});
+
+// GA: count a finished booking in the embedded Calendly scheduler as a lead.
+// Calendly only posts these messages when the iframe URL has embed_domain + embed_type.
+window.addEventListener('message', (e) => {
+  if (e.origin !== 'https://calendly.com' || typeof gtag !== 'function') return;
+  if (e.data && e.data.event === 'calendly.event_scheduled') {
+    gtag('event', 'generate_lead', { lead_source: 'calendly' });
   }
 });
 
